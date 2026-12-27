@@ -30,28 +30,8 @@ jobs:
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
 
-      - name: Normalizar caminho FTP (garantir barra final)
-        id: ftp
-        run: |
-          DIR="${{ secrets.FTP_SERVER_DIR }}"
-          [[ "${DIR}" != */ ]] && DIR="${DIR}/"
-          echo "dir=${DIR}" >> $GITHUB_OUTPUT
-
-      - name: Deploy via FTP para Hostinger
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          local-dir: ./dist/
-          server-dir: ${{ steps.ftp.outputs.dir }}
-          dangerous-clean-slate: true
-          security: loose
-          port: 21
-
       - name: Deploy Edge Functions no Supabase
-        if: always()
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
-          npx supabase functions deploy --project-ref rjitzozuzonlnvczuvcy
+          npx supabase functions deploy --project-ref rjitzozuzonlnvczuvcy --yes
