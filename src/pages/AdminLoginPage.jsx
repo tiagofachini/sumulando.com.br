@@ -21,28 +21,28 @@ import React, { useState } from 'react';
         setLoading(true);
 
         try {
-          const { data, error } = await supabase.functions.invoke('admin-login', {
-            body: JSON.stringify({ username, password }),
+          const { data, error } = await supabase.auth.signInWithPassword({
+            email: username.trim(),
+            password,
           });
 
-          if (error) {
-            throw error;
-          }
+          const isAdmin = data?.user?.app_metadata?.role === 'admin';
 
-          if (data.success) {
-            localStorage.setItem('isAdminLoggedIn', 'true');
-            toast({
-              title: "Login realizado com sucesso!",
-              description: "Bem-vindo ao painel administrativo.",
-            });
-            navigate('/admfachini/dashboard');
-          } else {
+          if (error || !isAdmin) {
+            if (!error) await supabase.auth.signOut();
             toast({
               title: "Erro no login",
-              description: data.message || "Usuário ou senha incorretos.",
+              description: "E-mail ou senha incorretos, ou conta sem acesso de administrador.",
               variant: "destructive",
             });
+            return;
           }
+
+          toast({
+            title: "Login realizado com sucesso!",
+            description: "Bem-vindo ao painel administrativo.",
+          });
+          navigate('/admfachini/dashboard');
         } catch (err) {
           console.error('Login error:', err);
           toast({
@@ -86,16 +86,17 @@ import React, { useState } from 'react';
                 <form onSubmit={handleLogin} className="space-y-6">
                   <div>
                     <Label htmlFor="username" className="text-gray-700 font-semibold mb-2 block">
-                      Usuário
+                      E-mail
                     </Label>
                     <div className="relative">
                       <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
                       <Input
                         id="username"
-                        type="text"
+                        type="email"
+                        autoComplete="username"
                         value={username}
                         onChange={(e) => setUsername(e.target.value)}
-                        placeholder="Digite seu usuário"
+                        placeholder="Digite seu e-mail"
                         className="pl-10 h-12 rounded-xl border-2"
                         required
                         disabled={loading}
